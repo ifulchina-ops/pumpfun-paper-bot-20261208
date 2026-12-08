@@ -428,7 +428,7 @@ class Strategy:
                 if c.big_sell_bps > 2_000:
                     continue
                 st = c.short_trend_bps(state.slot, vq, vt)
-                if st is None or st < 300:
+                if st is not None and st < -500:
                     continue
                 runup = c.runup_bps(vq, vt)
                 if runup < MIN_RUNUP_BPS or runup > MAX_RUNUP_BPS:
