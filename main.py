@@ -45,18 +45,18 @@ RUNNER_MIN_FLOW = SOL * 7 // 10
 RUNNER_STAKE = 300_000_000
 
 # --- sizing ---
-STAKE = 300_000_000
+STAKE = 400_000_000
 ADD_STAKE = 200_000_000
 ADD_STEP_BPS = 2_000
 ADD_DELAY = 3                    # slots after the first buy decision
 MIN_BUY = 12_000_000             # 0.012 SOL: above the 0.01 SOL round-trip floor
 
 # --- exits ---
-TP_BPS = 20_000
-SL_BPS = 700
-TRAIL_ARM_BPS = 1_500
-TRAIL_BPS = 1_000
-MAX_HOLD = 15
+TP_BPS = 8_000
+SL_BPS = 500
+TRAIL_ARM_BPS = 1_000
+TRAIL_BPS = 700
+MAX_HOLD = 20
 RUNNER_MAX_HOLD = 30
 STALE_SLOTS = 8                  # no trade for this long while under water: leave
 EXIT_FLOW = SOL // 4
