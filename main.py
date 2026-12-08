@@ -21,28 +21,28 @@ FEE_BPS = 125  # protocol 95 + creator 30, charged on each side by the curve
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- entry filter: launch snipe mode ---
-MIN_AGE = 1
-MAX_AGE = 6
-MIN_REAL_SOL = SOL // 2
+MIN_AGE = 3
+MAX_AGE = 20
+MIN_REAL_SOL = 3 * SOL
 MAX_REAL_SOL = 40 * SOL
-MIN_DEV_BUY = SOL // 20
+MIN_DEV_BUY = SOL * 3 // 10
 MAX_DEV_BUY = 3 * SOL
-MIN_BUYERS = 1
-MAX_BUYERS = 4
+MIN_BUYERS = 6
+MAX_BUYERS = 40
 MAX_SELL_RATIO_BPS = 3_500
-MIN_RUNUP_BPS = 1_000
-MAX_RUNUP_BPS = 12_000
+MIN_RUNUP_BPS = 2_000
+MAX_RUNUP_BPS = 15_000
 FLOW_WINDOW = 12                 # slots
-MIN_FLOW = SOL * 3 // 10
-MIN_RECENT_BUYERS = 2
+MIN_FLOW = SOL
+MIN_RECENT_BUYERS = 3
 
 # --- entry filter: runner mode (coins that survived the launch) ---
 RUNNER_MIN_AGE = 10**9
-RUNNER_MIN_REAL_SOL = 8 * SOL
-RUNNER_TREND_SLOTS = 30          # price trend measured over this many slots
-RUNNER_MIN_TREND_BPS = 3_000     # +30% over the trend window
-RUNNER_MIN_FLOW = SOL            # net bought in the flow window
-RUNNER_STAKE = 400_000_000       # 0.4 SOL
+RUNNER_MIN_REAL_SOL = 12 * SOL
+RUNNER_TREND_SLOTS = 15
+RUNNER_MIN_TREND_BPS = 1_500
+RUNNER_MIN_FLOW = SOL * 7 // 10
+RUNNER_STAKE = 300_000_000
 
 # --- sizing ---
 STAKE = 300_000_000
@@ -56,8 +56,8 @@ TP_BPS = 20_000
 SL_BPS = 700
 TRAIL_ARM_BPS = 1_500
 TRAIL_BPS = 1_000
-MAX_HOLD = 12
-RUNNER_MAX_HOLD = 120            # slots for runner entries
+MAX_HOLD = 15
+RUNNER_MAX_HOLD = 30
 STALE_SLOTS = 8                  # no trade for this long while under water: leave
 EXIT_FLOW = SOL // 4
 SELL_SLIPPAGE_BPS = 10_000
@@ -223,12 +223,13 @@ class Strategy:
         return False
 
     def behind_pace(self):
-        """True when completed round trips lag the pace the guardrail needs."""
+        """True only late in the window, when the round-trip guardrail is at risk."""
         if self.first_time is None:
             return False
-        elapsed = max(0, min(WINDOW_SECONDS, self.now_time - self.first_time))
-        due = ROUND_TRIP_TARGET * elapsed / WINDOW_SECONDS
-        return self.round_trips + len(self.held) < due
+        elapsed = self.now_time - self.first_time
+        if elapsed < WINDOW_SECONDS * 3 // 5:
+            return False
+        return self.round_trips + len(self.held) < 20
 
     # -- main callback ----------------------------------------------------
     def on_batch(self, state, batch):
@@ -396,7 +397,7 @@ class Strategy:
                 if trend is None or trend < RUNNER_MIN_TREND_BPS:
                     continue
                 net, recent_buyers = c.flow(state.slot)
-                if net < RUNNER_MIN_FLOW or recent_buyers < 2:
+                if net < RUNNER_MIN_FLOW or recent_buyers < 3:
                     continue
                 amount = min(RUNNER_STAKE, state.max_buy_lamports(c.mint))
             elif age >= MIN_AGE and age <= MAX_AGE:
