@@ -21,20 +21,20 @@ FEE_BPS = 125  # protocol 95 + creator 30, charged on each side by the curve
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- entry filter: launch snipe mode ---
-MIN_AGE = 3
-MAX_AGE = 20
-MIN_REAL_SOL = 3 * SOL
+MIN_AGE = 1
+MAX_AGE = 6
+MIN_REAL_SOL = SOL // 2
 MAX_REAL_SOL = 40 * SOL
-MIN_DEV_BUY = SOL * 3 // 10
+MIN_DEV_BUY = SOL // 20
 MAX_DEV_BUY = 3 * SOL
-MIN_BUYERS = 6
-MAX_BUYERS = 40
+MIN_BUYERS = 1
+MAX_BUYERS = 4
 MAX_SELL_RATIO_BPS = 3_500
-MIN_RUNUP_BPS = 2_000
-MAX_RUNUP_BPS = 15_000
+MIN_RUNUP_BPS = 1_000
+MAX_RUNUP_BPS = 12_000
 FLOW_WINDOW = 12                 # slots
-MIN_FLOW = SOL
-MIN_RECENT_BUYERS = 3
+MIN_FLOW = SOL * 3 // 10
+MIN_RECENT_BUYERS = 2
 
 # --- entry filter: runner mode (coins that survived the launch) ---
 RUNNER_MIN_AGE = 10**9
@@ -45,20 +45,20 @@ RUNNER_MIN_FLOW = SOL * 7 // 10
 RUNNER_STAKE = 300_000_000
 
 # --- sizing ---
-STAKE = 400_000_000
+STAKE = 300_000_000
 ADD_STAKE = 200_000_000
 ADD_STEP_BPS = 2_000
 ADD_DELAY = 3                    # slots after the first buy decision
 MIN_BUY = 12_000_000             # 0.012 SOL: above the 0.01 SOL round-trip floor
 
 # --- exits ---
-TP_BPS = 8_000
-TP1_BPS = 2_500                   # sell half at +25%
+TP_BPS = 20_000
+TP1_BPS = 10_000_000
 TP1_PART_BPS = 5_000
-SL_BPS = 500
-TRAIL_ARM_BPS = 1_000
-TRAIL_BPS = 700
-MAX_HOLD = 20
+SL_BPS = 700
+TRAIL_ARM_BPS = 1_500
+TRAIL_BPS = 1_000
+MAX_HOLD = 12
 RUNNER_MAX_HOLD = 30
 STALE_SLOTS = 8                  # no trade for this long while under water: leave
 EXIT_FLOW = SOL // 4
