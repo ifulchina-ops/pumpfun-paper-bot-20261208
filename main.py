@@ -21,19 +21,19 @@ FEE_BPS = 125  # protocol 95 + creator 30, charged on each side by the curve
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- entry filter: launch snipe mode ---
-MIN_AGE = 3
-MAX_AGE = 20
+MIN_AGE = 2
+MAX_AGE = 12
 MIN_REAL_SOL = 3 * SOL
 MAX_REAL_SOL = 40 * SOL
 MIN_DEV_BUY = SOL * 3 // 10
 MAX_DEV_BUY = 3 * SOL
-MIN_BUYERS = 6
+MIN_BUYERS = 4
 MAX_BUYERS = 40
 MAX_SELL_RATIO_BPS = 3_500
 MIN_RUNUP_BPS = 2_000
 MAX_RUNUP_BPS = 15_000
 FLOW_WINDOW = 12                 # slots
-MIN_FLOW = SOL
+MIN_FLOW = SOL * 7 // 10
 MIN_RECENT_BUYERS = 3
 
 # --- entry filter: runner mode (coins that survived the launch) ---
@@ -415,7 +415,7 @@ class Strategy:
                 if c.big_sell_bps > 2_000:
                     continue
                 st = c.short_trend_bps(state.slot, vq, vt)
-                if st is None or st < 300:
+                if st is None or st < 600:
                     continue
                 runup = c.runup_bps(vq, vt)
                 if runup < MIN_RUNUP_BPS or runup > MAX_RUNUP_BPS:
