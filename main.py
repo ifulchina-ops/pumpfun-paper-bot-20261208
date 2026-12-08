@@ -21,19 +21,19 @@ FEE_BPS = 125  # protocol 95 + creator 30, charged on each side by the curve
 SOL = makefun_bot.LAMPORTS_PER_SOL
 
 # --- entry filter: launch snipe mode ---
-MIN_AGE = 2
-MAX_AGE = 12
+MIN_AGE = 3
+MAX_AGE = 20
 MIN_REAL_SOL = 3 * SOL
 MAX_REAL_SOL = 40 * SOL
 MIN_DEV_BUY = SOL * 3 // 10
 MAX_DEV_BUY = 3 * SOL
-MIN_BUYERS = 4
+MIN_BUYERS = 6
 MAX_BUYERS = 40
 MAX_SELL_RATIO_BPS = 3_500
 MIN_RUNUP_BPS = 2_000
 MAX_RUNUP_BPS = 15_000
 FLOW_WINDOW = 12                 # slots
-MIN_FLOW = SOL * 7 // 10
+MIN_FLOW = SOL
 MIN_RECENT_BUYERS = 3
 
 # --- entry filter: runner mode (coins that survived the launch) ---
@@ -53,6 +53,8 @@ MIN_BUY = 12_000_000             # 0.012 SOL: above the 0.01 SOL round-trip floo
 
 # --- exits ---
 TP_BPS = 8_000
+TP1_BPS = 2_500                   # sell half at +25%
+TP1_PART_BPS = 5_000
 SL_BPS = 500
 TRAIL_ARM_BPS = 1_000
 TRAIL_BPS = 700
@@ -153,7 +155,7 @@ class Coin:
 
 
 class Held:
-    __slots__ = ("opened_slot", "tx_paid", "best", "dev_sold_at_open", "runner")
+    __slots__ = ("opened_slot", "tx_paid", "best", "dev_sold_at_open", "runner", "took_tp1")
 
     def __init__(self, opened_slot, tx_paid, dev_sold_at_open, runner=False):
         self.opened_slot = opened_slot
@@ -161,6 +163,7 @@ class Held:
         self.best = 0
         self.dev_sold_at_open = dev_sold_at_open
         self.runner = runner
+        self.took_tp1 = False
 
 
 class Strategy:
@@ -297,11 +300,21 @@ class Strategy:
             basis = pos.cost_lamports + h.tx_paid
             if value > h.best:
                 h.best = value
+            if basis > 0 and not h.took_tp1 and value * BPS >= basis * (BPS + TP1_BPS):
+                part = pos.token_amount * TP1_PART_BPS // BPS
+                if 0 < part < pos.token_amount:
+                    orders.append({"side": "sell", "mint": mint, "token_amount": part,
+                                   "max_slippage_bps": SELL_SLIPPAGE_BPS})
+                    self.selling.add(mint)
+                    h.took_tp1 = True
+                    h.best = 0
+                    continue
             exit_now = False
             if basis > 0:
                 if value * BPS >= basis * (BPS + TP_BPS):
                     exit_now = True
-                if value * BPS <= basis * (BPS - SL_BPS):
+                sl_bps = 0 if h.took_tp1 else SL_BPS
+                if value * BPS <= basis * (BPS - sl_bps):
                     exit_now = True
                 if h.best * BPS >= basis * (BPS + TRAIL_ARM_BPS) and value * BPS <= h.best * (BPS - TRAIL_BPS):
                     exit_now = True
@@ -415,7 +428,7 @@ class Strategy:
                 if c.big_sell_bps > 2_000:
                     continue
                 st = c.short_trend_bps(state.slot, vq, vt)
-                if st is None or st < 600:
+                if st is None or st < 300:
                     continue
                 runup = c.runup_bps(vq, vt)
                 if runup < MIN_RUNUP_BPS or runup > MAX_RUNUP_BPS:
